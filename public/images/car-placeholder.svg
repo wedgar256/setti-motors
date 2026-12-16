@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" role="img" aria-label="Ssetti Motors car photo coming soon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#1c2a47"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3bc3a"/>
+      <stop offset="1" stop-color="#b18a1d"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="560" fill="url(#bg)"/>
+  <circle cx="750" cy="80" r="170" fill="#c9a227" opacity=".10"/>
+  <circle cx="120" cy="510" r="190" fill="#c9a227" opacity=".07"/>
+  <g transform="translate(250 250)" fill="none" stroke="url(#gold)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 112h360c14 0 25-11 25-25v-8c0-14-11-25-25-25h-30l-42-59c-7-10-18-15-30-15H150c-13 0-24 6-31 17l-36 57H35C21 54 10 65 10 79v8c0 14 11 25 25 25h-15"/>
+    <path d="M105 54h85V6h-45zM215 6v48h78l-34-48z"/>
+    <circle cx="105" cy="118" r="34" fill="#0b1220"/>
+    <circle cx="315" cy="118" r="34" fill="#0b1220"/>
+  </g>
+  <text x="450" y="455" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700" letter-spacing="3">SSETTI MOTORS</text>
+  <text x="450" y="490" text-anchor="middle" fill="#c9d2e0" font-family="Arial, Helvetica, sans-serif" font-size="18">Photos coming soon</text>
+</svg>

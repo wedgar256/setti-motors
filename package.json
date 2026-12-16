@@ -1,0 +1,19 @@
+{
+  "name": "ssetti-motors",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ssetti Motors — car dealership website with admin dashboard, themes, and SQLite database.",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/api.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "multer": "^2.0.2"
+  }
+}
