@@ -60,5 +60,7 @@ export function publicUser(row) {
     phone: row.phone || '',
     role: row.role,
     createdAt: row.created_at,
+    lastLoginAt: row.last_login_at || null,
+    loginCount: Number(row.login_count) || 0,
   };
 }

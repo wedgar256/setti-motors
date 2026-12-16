@@ -16,6 +16,7 @@ import {
   monthlyPayment,
   toast,
 } from './utils.js';
+import { greetingFor } from './greeting.js';
 
 export const DEFAULT_FILTERS = { q: '', make: '', budget: '', sort: 'featured', cat: '' };
 
@@ -161,6 +162,33 @@ function updateInventory(root, state) {
   });
 }
 
+function heroGreetingHtml(state) {
+  if (!state.user) return '';
+  const cartCount = state.cart.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+  const greeting = greetingFor(state.user, {
+    kind: state.greetingKind,
+    favoritesCount: state.favorites.size,
+    cartCount,
+  });
+  const links = [
+    greeting.favoritesCount > 0
+      ? `<a href="#/wishlist">${icon('heart')} ${greeting.favoritesCount} saved car${greeting.favoritesCount === 1 ? '' : 's'}</a>`
+      : '',
+    greeting.cartCount > 0
+      ? `<a href="#/cart">${icon('cart')} ${greeting.cartCount} in your cart</a>`
+      : '',
+  ].join('');
+  return `
+    <div class="hero-greeting" data-greeting data-greeting-kind="${esc(greeting.kind)}" data-greeting-tod="${esc(greeting.timeOfDay)}" role="status">
+      <span class="hero-greeting-icon">${icon(greeting.icon)}</span>
+      <div class="hero-greeting-copy">
+        <p class="hero-greeting-title">${esc(greeting.headline)}</p>
+        <p class="hero-greeting-sub">${esc(greeting.subline)}</p>
+        ${links ? `<div class="hero-greeting-links">${links}</div>` : ''}
+      </div>
+    </div>`;
+}
+
 export function renderHome(root, state, ctx) {
   if (testimonialTimer) {
     clearInterval(testimonialTimer);
@@ -206,6 +234,7 @@ export function renderHome(root, state, ctx) {
     <section class="hero" id="home">
       <div class="hero-bg"></div>
       <div class="container hero-content">
+        ${heroGreetingHtml(state)}
         <span class="eyebrow">★ Uganda's trusted car dealer — Kampala</span>
         <h1>Find a car you'll <span class="gold">love to drive.</span></h1>
         <p class="hero-sub">Quality-inspected Toyota, Lexus, Subaru, Mercedes-Benz, BMW &amp; more — at fair, transparent prices in Uganda Shillings. Financing, trade-ins and import-on-order available.</p>

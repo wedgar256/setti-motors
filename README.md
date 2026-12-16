@@ -40,7 +40,7 @@ The admin account is created automatically on first start and kept in sync with 
 | --- | --- |
 | `npm start` | Start the website + API on port `3000` (from `.env`). |
 | `npm run dev` | Same, with `node --watch` so the server restarts when backend files change (static frontend files are served fresh on refresh). |
-| `npm test` | Run the API test suite (`node --test tests/api.test.js`) against a temporary in-memory database and temp uploads folder. |
+| `npm test` | Run the API + greeting test suites (`node --test tests/api.test.js tests/greeting.test.js`) against a temporary in-memory database and temp uploads folder. |
 
 ---
 
@@ -58,6 +58,7 @@ The admin account is created automatically on first start and kept in sync with 
 ### Customer accounts
 
 * Register / sign in from the header or any "sign in" prompt. Passwords are hashed with scrypt; sessions use a random token stored hashed in the database, sent as an `HttpOnly`, `SameSite=Lax` cookie (30-day expiry).
+* **Personalised greetings** - every signed-in customer is greeted by first name in the home hero and on the My account page. New accounts get a warm welcome ("Good afternoon, Setti! Good to see you - welcome to Ssetti Motors."), fresh logins get a welcome-back message ("Great to have you back, Setti!", "Good afternoon, Setti - good to see you again!"), and already signed-in returning customers get time-of-day greetings ("Good morning, Setti - great to have you back!"). Wording rotates through many variants by day and time of day (morning / afternoon / evening / night), with quick links to saved cars and cart when they have items. The database tracks each account's `login_count` and `last_login_at` to tell new and returning customers apart.
 * **Wishlist / saved cars** — tap the heart on any car. Removing a favorite from the wishlist or from the "Saved only" view updates the page immediately.
 * **Cart** — add available cars as a reservation shortlist. Cars marked *reserved* or *sold* cannot be added. The cart is stored in the database so it follows the customer between devices.
 * **Checkout** — a reservation request (no online payment is taken). Generates a reference like `SSM-20261216-AB12`, stores the order + items, and clears the cart. The confirmation screen offers a WhatsApp follow-up.
@@ -90,6 +91,7 @@ Copy `.env.example` to `.env` and adjust as needed. `.env` is git-ignored.
 | `ADMIN_EMAIL` | `admin@ssettimotors.co.ug` | Admin sign-in email (create-or-update on every start). |
 | `ADMIN_PASSWORD` | `SsettiAdmin2026!` | Admin password (re-hashed and updated on every start). |
 | `DB_FILE` | `./data/ssetti.db` | Optional SQLite database path (relative to the project folder). |
+| `DATA_DIR` | — | Optional single persistent folder for hosting: database becomes `<DATA_DIR>/ssetti.db` and uploads `<DATA_DIR>/uploads`. Takes priority over `DB_FILE`. |
 | `NODE_ENV` | `development` | Set to `production` when serving over HTTPS to enable `Secure` cookies. |
 | `SITE_WHATSAPP`, `SITE_PHONE`, `SITE_EMAIL` | demo details | Optional overrides for the contact details returned by `/api/bootstrap`. |
 
@@ -110,7 +112,7 @@ public/uploads/         Uploaded car and update photos (served at /uploads/…)
 
 | Table | Stores |
 | --- | --- |
-| `users` | Accounts (customers + admins), hashed passwords, role. |
+| `users` | Accounts (customers + admins), hashed passwords, role, signup date, last login and login count. |
 | `sessions` | Active sign-ins (hashed token, expiry). |
 | `cars` | Stock with price, original price, specs, features, status. |
 | `car_images` | Car photos; the lowest `sort_order` is the cover photo. |
@@ -140,6 +142,7 @@ ssetti-motors/
 │  │  ├─ app.js            State, hash router, global actions, theme, header
 │  │  ├─ api.js            fetch wrapper (JSON + FormData)
 │  │  ├─ utils.js          Formatters, icons, modal/confirm/toast, labels
+│  │  ├─ greeting.js       Time-aware, name-personalised greetings for signed-in users
 │  │  ├─ components.js     Car cards, update cards, empty/loading/error blocks
 │  │  ├─ auth.js           Sign in / register modal
 │  │  ├─ home.js           Home page (hero, inventory, finance, forms)
@@ -148,7 +151,9 @@ ssetti-motors/
 │  │  └─ admin.js          Admin dashboard, cars, car form, updates, inquiries, orders
 │  ├─ images/              Local demo photos + placeholder
 │  └─ uploads/             Admin-uploaded photos (git-ignored, .gitkeep kept)
-├─ tests/api.test.js       API test suite (node:test)
+├─ tests/
+│  ├─ api.test.js         API test suite (node:test)
+│  └─ greeting.test.js    Greeting wording/time-of-day tests
 ├─ .env.example            Configuration template
 └─ package.json
 ```
@@ -176,15 +181,19 @@ Car create/update and update create/edit accept `multipart/form-data` so photos 
 npm test
 ```
 
-The suite runs against an in-memory SQLite database and a temporary uploads folder (it never touches `data/ssetti.db` or `public/uploads/`). It covers the public API, registration/login/logout, favorites, cart, checkout orders, inquiries, admin access control, dashboard stats, car CRUD with multipart photos, discount validation, cover switching, photo deletion + file cleanup, update CRUD with images, inquiry/order status changes, cascade deletes and the SPA fallback.
+The suite runs against an in-memory SQLite database and a temporary uploads folder (it never touches `data/ssetti.db` or `public/uploads/`). It covers the public API, registration/login/logout (including login counts and new vs. returning flags), favorites, cart, checkout orders, inquiries, admin access control, dashboard stats, car CRUD with multipart photos, discount validation, cover switching, photo deletion + file cleanup, update CRUD with images, inquiry/order status changes, cascade deletes and the SPA fallback. `tests/greeting.test.js` checks the personalised greeting wording for new accounts, fresh logins and returning customers across times of day.
 
 ---
 
 ## Going live — checklist
 
-1. Change `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` (and `ADMIN_NAME`).
+**Full step-by-step hosting guide: [DEPLOY.md](DEPLOY.md)** (Railway, Render Blueprint, Docker/VPS, environment variables, persistent volume and custom domains).
+
+Quick checklist:
+
+1. Change `ADMIN_EMAIL` and `ADMIN_PASSWORD` (and `ADMIN_NAME`) in `.env` / your host's environment variables.
 2. Set `NODE_ENV=production` and serve the site over HTTPS (Secure cookies are enabled in production).
-3. Keep `data/` and `public/uploads/` on persistent, backed-up storage (uploaded photos are files on disk, the rest is in SQLite).
+3. Mount a persistent disk/volume and set `DATA_DIR` to it (e.g. `/var/data` on Render, `/app/var` on Railway) so the database and uploaded photos survive restarts and redeploys. A `Dockerfile`, `render.yaml` and `railway.json` are included.
 4. Replace the demo stock and photos from **Admin → Cars & photos** and **Admin → Updates** with your real cars, prices and photos.
 
 ---

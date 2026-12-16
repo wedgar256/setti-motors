@@ -1,0 +1,30 @@
+# Render Blueprint — one-click deploy of Ssetti Motors with a persistent disk.
+# In Render: New → Blueprint → connect the GitHub repo → Apply.
+# Note: a persistent disk requires a paid instance type (Starter or higher).
+services:
+  - type: web
+    name: ssetti-motors
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_NAME
+        value: Ssetti Admin
+      - key: ADMIN_EMAIL
+        value: admin@ssettimotors.co.ug
+      - key: ADMIN_PASSWORD
+        sync: false
+    disk:
+      name: ssetti-data
+      mountPath: /var/data
+      sizeGB: 1

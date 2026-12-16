@@ -17,9 +17,16 @@ if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
   }
 }
 
-const dbFile = process.env.DB_FILE
-  ? path.resolve(rootDir, process.env.DB_FILE)
-  : path.join(rootDir, 'data', 'ssetti.db');
+// Persistent storage: set DATA_DIR to keep the SQLite database and uploaded
+// photos together inside one folder (handy for hosting volumes, e.g. /var/data).
+const dataDir = process.env.DATA_DIR ? path.resolve(rootDir, process.env.DATA_DIR) : '';
+const dbFile = dataDir
+  ? path.join(dataDir, 'ssetti.db')
+  : process.env.DB_FILE
+    ? path.resolve(rootDir, process.env.DB_FILE)
+    : path.join(rootDir, 'data', 'ssetti.db');
+const uploadDir = dataDir ? path.join(dataDir, 'uploads') : path.join(rootDir, 'public', 'uploads');
+if (dataDir) fs.mkdirSync(uploadDir, { recursive: true });
 
 const db = openDatabase(dbFile);
 seedDatabase(db);
@@ -37,7 +44,7 @@ if (process.env.SITE_EMAIL) site.email = process.env.SITE_EMAIL;
 
 const app = createApp({
   db,
-  uploadDir: path.join(rootDir, 'public', 'uploads'),
+  uploadDir,
   publicDir: path.join(rootDir, 'public'),
   site,
   cookieSecure: process.env.NODE_ENV === 'production',
@@ -50,6 +57,7 @@ const server = app.listen(port, () => {
   console.log(`  Website:  http://localhost:${port}`);
   console.log(`  Admin:    http://localhost:${port}/#/admin`);
   console.log(`  Database: ${dbFile}`);
+  console.log(`  Uploads:  ${uploadDir}`);
   console.log(`  Admin login: ${process.env.ADMIN_EMAIL || 'admin@ssettimotors.co.ug'} (password from .env)`);
   console.log('');
 });

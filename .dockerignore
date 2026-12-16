@@ -1,0 +1,13 @@
+node_modules
+.git
+.env
+data
+public/uploads
+*.log
+*.bat
+*.db
+*.db-shm
+*.db-wal
+tests
+.DS_Store
+Thumbs.db

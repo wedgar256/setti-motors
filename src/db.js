@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS users (
   phone TEXT,
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  last_login_at TEXT,
+  login_count INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -128,6 +130,13 @@ CREATE TABLE IF NOT EXISTS inquiries (
 CREATE INDEX IF NOT EXISTS idx_inquiries_user ON inquiries(user_id);
 `;
 
+/** Add new user columns to databases created before they existed. */
+function ensureUserColumns(db) {
+  const columns = new Set(db.prepare('PRAGMA table_info(users)').all().map((col) => col.name));
+  if (!columns.has('last_login_at')) db.exec('ALTER TABLE users ADD COLUMN last_login_at TEXT');
+  if (!columns.has('login_count')) db.exec('ALTER TABLE users ADD COLUMN login_count INTEGER NOT NULL DEFAULT 0');
+}
+
 export function openDatabase(file) {
   if (file !== ':memory:') {
     fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
@@ -136,6 +145,7 @@ export function openDatabase(file) {
   db.exec('PRAGMA foreign_keys = ON;');
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   db.exec(SCHEMA);
+  ensureUserColumns(db);
   return db;
 }
 

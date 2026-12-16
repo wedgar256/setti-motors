@@ -256,6 +256,10 @@ const ICON_PATHS = {
   tag: '<path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/>',
   up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  sunrise: '<path d="M12 9V3M8.5 6.5 12 3l3.5 3.5"/><path d="M3 18h18M5 18a7 7 0 0 1 14 0"/><path d="M5 21h14"/>',
+  sunset: '<path d="M12 3v6M8.5 6 12 9.5 15.5 6"/><path d="M3 18h18M5 18a7 7 0 0 1 14 0"/><path d="M5 21h14"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
 };
 
 export function icon(name, extraClass = '') {

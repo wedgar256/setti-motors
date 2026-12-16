@@ -181,6 +181,9 @@ test('auth: register, validation, duplicate email, login, logout', async () => {
   assert.equal(res.data.user.email, 'grace@example.com');
   assert.equal(res.data.user.role, 'customer');
   assert.equal(res.data.user.password_hash, undefined);
+  assert.equal(res.data.returning, false);
+  assert.equal(res.data.user.loginCount, 1);
+  assert.ok(res.data.user.lastLoginAt);
   assert.ok(client.cookie.startsWith('ssetti_session='));
 
   res = await client.get('/api/auth/me');
@@ -207,6 +210,8 @@ test('auth: register, validation, duplicate email, login, logout', async () => {
   res = await client.post('/api/auth/login', { email: 'grace@example.com', password: 'Password123!' });
   assert.equal(res.status, 200);
   assert.equal(res.data.user.email, 'grace@example.com');
+  assert.equal(res.data.returning, true);
+  assert.equal(res.data.user.loginCount, 2);
   assert.ok(client.cookie.length > 0);
 });
 

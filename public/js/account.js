@@ -1,6 +1,7 @@
 /* Ssetti Motors — wishlist, cart, checkout and customer account pages */
 
 import { api } from './api.js';
+import { greetingFor } from './greeting.js';
 import {
   carCard,
   emptyState,
@@ -516,6 +517,11 @@ export async function accountPage(root, state, ctx) {
   const orders = data.orders || [];
   const inquiries = data.inquiries || [];
   const pendingOrders = orders.filter((o) => o.status === 'pending').length;
+  const greeting = greetingFor(user, {
+    kind: state.greetingKind,
+    favoritesCount: state.favorites.size,
+    cartCount: state.cart.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0),
+  });
 
   const favGrid = favorites.length
     ? `<div class="car-grid">${favorites.slice(0, 3).map((car) => carCard(car, state)).join('')}</div>
@@ -534,8 +540,8 @@ export async function accountPage(root, state, ctx) {
     ${pageHero({
       crumbs: [{ label: 'Home', href: '#/home' }, { label: 'My account' }],
       eyebrow: 'Your Ssetti Motors account',
-      title: `Hello, ${user.name.split(' ')[0]}`,
-      subtitle: 'Manage your saved cars, cart, reservations and requests in one place.',
+      title: greeting.headline,
+      subtitle: greeting.subline,
     })}
     <section class="subpage-section">
       <div class="container">

@@ -15,8 +15,11 @@ import {
 } from './admin.js';
 import { errorBlock, loadingBlock } from './components.js';
 import { esc, icon, initials, toast } from './utils.js';
+import { greetingFor } from './greeting.js';
 
 const THEME_KEY = 'ssetti-theme-pref';
+const GREETING_KEY = 'ssetti-greeting-kind';
+const GREETING_STORAGE_TTL = { new: 24 * 60 * 60 * 1000, login: 6 * 60 * 60 * 1000 };
 
 const HOME_SECTION_ROUTES = {
   cars: 'cars',
@@ -50,6 +53,7 @@ const state = {
   filters: { ...DEFAULT_FILTERS },
   financePrice: 68500000,
   route: { name: 'home' },
+  greetingKind: null,
 };
 
 let booted = false;
@@ -195,6 +199,56 @@ function updateHeader() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Greeting memory (new account vs. fresh login vs. welcome back)      */
+/* ------------------------------------------------------------------ */
+
+function rememberGreetingKind(user, kind) {
+  const resolved = kind === 'login' ? 'login' : 'new';
+  state.greetingKind = resolved;
+  try {
+    sessionStorage.setItem(
+      GREETING_KEY,
+      JSON.stringify({
+        userId: user?.id ?? null,
+        kind: resolved,
+        until: Date.now() + GREETING_STORAGE_TTL[resolved],
+      }),
+    );
+  } catch {
+    /* sessionStorage unavailable — the in-memory greeting still works */
+  }
+}
+
+function restoreGreetingKind() {
+  state.greetingKind = null;
+  if (!state.user) return;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(GREETING_KEY) || 'null');
+    if (
+      saved &&
+      saved.userId === state.user.id &&
+      ['new', 'login', 'returning'].includes(saved.kind) &&
+      Number(saved.until) > Date.now()
+    ) {
+      state.greetingKind = saved.kind;
+      return;
+    }
+  } catch {
+    /* fall through to the account's login history */
+  }
+  state.greetingKind = Number(state.user.loginCount) > 1 ? 'returning' : 'new';
+}
+
+function forgetGreetingKind() {
+  state.greetingKind = null;
+  try {
+    sessionStorage.removeItem(GREETING_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Auth flows                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -203,13 +257,9 @@ function openAuth({ mode = 'login', message = '', pendingAction = null } = {}) {
 }
 
 async function onAuthComplete(user, pendingAction, mode) {
-  const first = String(user?.name || '').trim().split(/\s+/)[0] || 'there';
-  toast(
-    mode === 'register'
-      ? `Welcome to Ssetti Motors, ${first}! Your account is ready.`
-      : `Welcome back, ${first}!`,
-    'success',
-  );
+  const kind = mode === 'register' ? 'new' : 'login';
+  rememberGreetingKind(user, kind);
+  toast(greetingFor(user, { kind }).toast, 'success');
   if (typeof pendingAction === 'function') {
     await pendingAction();
     return;
@@ -231,6 +281,7 @@ async function handleLogout() {
     state.cart = [];
     updateHeader();
   }
+  forgetGreetingKind();
   toast('You have been signed out.');
   const name = state.route?.name || 'home';
   const onHome = !location.hash || ['#', '#/', '#/home'].includes(location.hash);
@@ -458,6 +509,7 @@ async function startApp({ scroll = true } = {}) {
   root.innerHTML = loadingBlock('Loading Ssetti Motors…');
   try {
     await syncSession();
+    restoreGreetingKind();
     booted = true;
   } catch (err) {
     root.innerHTML = errorBlock(

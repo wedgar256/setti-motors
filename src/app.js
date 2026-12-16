@@ -170,6 +170,7 @@ export function createApp({
 
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -563,12 +564,13 @@ export function createApp({
     if (password.length > 200) throw new HttpError(400, 'Password is too long.');
     const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
     if (existing) throw new HttpError(409, 'An account with this email already exists. Try signing in instead.');
+    const now = new Date().toISOString();
     const info = db
-      .prepare("INSERT INTO users (name, email, phone, password_hash, role, created_at) VALUES (?, ?, ?, ?, 'customer', ?)")
-      .run(name, email, phone, hashPassword(password), new Date().toISOString());
+      .prepare("INSERT INTO users (name, email, phone, password_hash, role, created_at, last_login_at, login_count) VALUES (?, ?, ?, ?, 'customer', ?, ?, 1)")
+      .run(name, email, phone, hashPassword(password), now, now);
     const user = publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(Number(info.lastInsertRowid)));
     createSession(res, user.id);
-    res.status(201).json({ user });
+    res.status(201).json({ user, returning: false });
   });
 
   app.post('/api/auth/login', authLimiter, (req, res) => {
@@ -580,8 +582,14 @@ export function createApp({
     if (!row || !verifyPassword(password, row.password_hash)) {
       throw new HttpError(401, 'Invalid email or password.');
     }
+    const priorLogins = Number(row.login_count) || 0;
+    const now = new Date().toISOString();
+    db.prepare('UPDATE users SET last_login_at = ?, login_count = login_count + 1 WHERE id = ?').run(now, row.id);
     createSession(res, row.id);
-    res.json({ user: publicUser(row) });
+    res.json({
+      user: publicUser({ ...row, last_login_at: now, login_count: priorLogins + 1 }),
+      returning: priorLogins > 0,
+    });
   });
 
   app.post('/api/auth/logout', (req, res) => {
