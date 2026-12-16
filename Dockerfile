@@ -19,6 +19,5 @@ COPY . .
 RUN mkdir -p /app/var/uploads
 
 EXPOSE 3000
-VOLUME ["/app/var"]
 
 CMD ["node", "server.js"]
